@@ -14,6 +14,7 @@ findutils
 passwd
 sudo
 dbus
+dbus-user-session
 
 # ── Firmware + graphics ───────────────────────────────────────────────────────
 firmware-linux-free
@@ -46,27 +47,37 @@ foot
 hyprland
 xdg-desktop-portal-hyprland
 xdg-desktop-portal
+xdg-desktop-portal-gtk
 
 # ── Pancake desktop ───────────────────────────────────────────────────────────
-waybar
-wofi
-dunst
+quickshell
+qt6-wayland
 libnotify-bin
 polkit-kde-agent-1
+gnome-keyring
+libpam-gnome-keyring
+libsecret-tools
 xdg-utils
 dbus-x11
-swaybg
 swaylock
+swayidle
 grim
 slurp
 brightnessctl
 wl-clipboard
+wf-recorder
+xdg-user-dirs
+playerctl
 
 # ── Networking ────────────────────────────────────────────────────────────────
 iproute2
 iw
+network-manager
 wpasupplicant
-dhcpcd5
+
+# ── Bluetooth + power status ──────────────────────────────────────────────────
+bluez
+upower
 
 # ── Audio ─────────────────────────────────────────────────────────────────────
 pipewire

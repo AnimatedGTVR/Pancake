@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Pancake (Recovery)
+Comment=Repair or diagnose the Pancake Blossom desktop
+Exec=/usr/bin/pancake-recovery
+Type=Application
+DesktopNames=Pancake;Hyprland

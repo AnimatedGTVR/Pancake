@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+
+PANCAKE_SHELL_PATH="${PANCAKE_SHELL_PATH:-/usr/share/pancake/shell}"
+PANCAKE_RECOVERY_CONFIG="${PANCAKE_RECOVERY_CONFIG:-/etc/pancake/recovery-hyprland.conf}"
+PANCAKE_RECOVERY_CONSOLE="${PANCAKE_RECOVERY_CONSOLE:-/usr/bin/pancake-recovery-console}"
+
+fail() {
+    printf 'pancake-recovery: %s\n' "$*" >&2
+    exit 1
+}
+
+command -v Hyprland >/dev/null 2>&1 || fail "Hyprland is not installed"
+command -v foot >/dev/null 2>&1 || fail "foot is not installed"
+[ -f "$PANCAKE_RECOVERY_CONFIG" ] || fail "missing config: $PANCAKE_RECOVERY_CONFIG"
+[ -f "$PANCAKE_SHELL_PATH/shell.qml" ] || fail "missing shell: $PANCAKE_SHELL_PATH/shell.qml"
+[ -x "$PANCAKE_RECOVERY_CONSOLE" ] || fail "missing recovery console: $PANCAKE_RECOVERY_CONSOLE"
+
+XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/pancake-runtime-$(id -u)}"
+PANCAKE_RUNTIME_DIR="$XDG_RUNTIME_DIR/pancake-recovery"
+mkdir -p "$PANCAKE_RUNTIME_DIR"
+chmod 700 "$PANCAKE_RUNTIME_DIR"
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/pancake"
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/pancake"
+
+escaped_shell_path=$(printf '%s' "$PANCAKE_SHELL_PATH" | sed 's/[&|\\]/\\&/g')
+escaped_console_path=$(printf '%s' "$PANCAKE_RECOVERY_CONSOLE" | sed 's/[&|\\]/\\&/g')
+runtime_config="$PANCAKE_RUNTIME_DIR/hyprland.conf"
+sed -e "s|@PANCAKE_SHELL_PATH@|$escaped_shell_path|g" \
+    -e "s|@PANCAKE_RECOVERY_CONSOLE@|$escaped_console_path|g" \
+    "$PANCAKE_RECOVERY_CONFIG" > "$runtime_config"
+
+export PANCAKE_SHELL_PATH
+export PANCAKE_RECOVERY_CONFIG
+export PANCAKE_RECOVERY_CONSOLE
+export XDG_RUNTIME_DIR
+export XDG_CURRENT_DESKTOP=Pancake:Hyprland
+export XDG_SESSION_DESKTOP=pancake-recovery
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+export PANCAKE_RECOVERY=1
+
+exec Hyprland --config "$runtime_config"

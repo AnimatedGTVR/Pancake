@@ -1,0 +1,52 @@
+#!/bin/sh
+set -u
+
+# Report enough state for the headless QEMU smoke test to know that the actual
+# compositor and shell reached a running state. The framebuffer screenshot is
+# still the final visual check.
+report() {
+    printf '%s\n' "$*"
+    if [ -w /dev/ttyS0 ]; then
+        printf '%s\n' "$*" > /dev/ttyS0
+    fi
+}
+
+report "PANCAKE_VM_SESSION_START"
+
+attempt=0
+stable_checks=0
+while [ "$attempt" -lt 120 ]; do
+    hyprland_ready=false
+    shell_ready=false
+    socket_ready=false
+
+    if pgrep -x Hyprland >/dev/null 2>&1; then
+        hyprland_ready=true
+    fi
+    if pgrep -x qs >/dev/null 2>&1 || pgrep -x quickshell >/dev/null 2>&1; then
+        shell_ready=true
+    fi
+    for socket in /run/user/0/hypr/*/.socket.sock; do
+        if [ -S "$socket" ]; then
+            socket_ready=true
+            break
+        fi
+    done
+
+    if [ "$hyprland_ready" = true ] && [ "$shell_ready" = true ] && [ "$socket_ready" = true ]; then
+        stable_checks=$((stable_checks + 1))
+        if [ "$stable_checks" -ge 5 ]; then
+            : > /run/pancake-vm-ready
+            report "PANCAKE_VM_READY hyprland=ok shell=ok socket=ok stable=5s"
+            exit 0
+        fi
+    else
+        stable_checks=0
+    fi
+
+    attempt=$((attempt + 1))
+    sleep 1
+done
+
+report "PANCAKE_VM_NOT_READY hyprland=$hyprland_ready shell=$shell_ready socket=$socket_ready"
+exit 1

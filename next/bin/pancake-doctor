@@ -1,0 +1,74 @@
+#!/bin/sh
+set -u
+
+shell_path=${PANCAKE_SHELL_PATH:-/usr/share/pancake/shell}
+session_config=${PANCAKE_HYPRLAND_CONFIG:-/etc/pancake/hyprland.conf}
+recovery_config=${PANCAKE_RECOVERY_CONFIG:-/etc/pancake/recovery-hyprland.conf}
+portal_config=${PANCAKE_PORTAL_CONFIG:-/usr/share/xdg-desktop-portal/pancake-portals.conf}
+lock_path=${PANCAKE_LOCK_PATH:-/usr/share/pancake/lock}
+pam_config=${PANCAKE_PAM_CONFIG:-/etc/pam.d/pancake}
+missing=0
+
+check_command() {
+    if command -v "$1" >/dev/null 2>&1; then
+        printf '  %-24s OK\n' "$1"
+    else
+        printf '  %-24s MISSING\n' "$1"
+        missing=1
+    fi
+}
+
+check_file() {
+    if [ -s "$1" ]; then
+        printf '  %-24s OK\n' "$2"
+    else
+        printf '  %-24s MISSING\n' "$2"
+        missing=1
+    fi
+}
+
+printf 'Pancake Doctor\n\nCore commands\n'
+for command_name in Hyprland qs foot dbus-update-activation-environment gnome-keyring-daemon secret-tool; do
+    check_command "$command_name"
+done
+
+
+if command -v pancake-polkit-agent >/dev/null 2>&1 \
+    && pancake-polkit-agent --check >/dev/null 2>&1; then
+    printf '  %-24s OK\n' "PolicyKit agent"
+else
+    printf '  %-24s MISSING\n' "PolicyKit agent"
+    missing=1
+fi
+
+printf '\nDesktop services\n'
+for command_name in brightnessctl grim slurp wl-copy wf-recorder playerctl pancake-lock swaylock swayidle; do
+    check_command "$command_name"
+done
+
+printf '\nInstalled files\n'
+check_file "$shell_path/shell.qml" "Pancake shell"
+check_file "$lock_path/shell.qml" "Pancake lock surface"
+check_file "$pam_config" "Pancake PAM config"
+check_file "$session_config" "session config"
+check_file "$recovery_config" "recovery config"
+check_file "$portal_config" "portal routing"
+if [ -x /usr/libexec/xdg-desktop-portal ] || [ -x /usr/lib/xdg-desktop-portal ]; then
+    printf '  %-24s OK\n' "portal service"
+else
+    printf '  %-24s MISSING\n' "portal service"
+    missing=1
+fi
+
+printf '\nSession environment\n'
+printf '  %-24s %s\n' 'XDG_CURRENT_DESKTOP' "${XDG_CURRENT_DESKTOP:-UNSET}"
+printf '  %-24s %s\n' 'XDG_RUNTIME_DIR' "${XDG_RUNTIME_DIR:-UNSET}"
+printf '  %-24s %s\n' 'WAYLAND_DISPLAY' "${WAYLAND_DISPLAY:-UNSET}"
+printf '  %-24s %s\n' 'DBUS_SESSION_BUS_ADDRESS' "${DBUS_SESSION_BUS_ADDRESS:-UNSET}"
+
+if [ "$missing" -ne 0 ]; then
+    printf '\nPancake Doctor found missing requirements.\n' >&2
+    exit 1
+fi
+
+printf '\nPancake Doctor found the required session components.\n'

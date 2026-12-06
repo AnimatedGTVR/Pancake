@@ -9,18 +9,22 @@
 </p>
 
 <p align="center">
-  <i>A Wayland compositor with Aero-COSMIC glass vibes.</i>
+  <i>A keyboard-first Blossom desktop for Wayland.</i>
 </p>
 
 ---
 
-Pancake is a Wayland compositor written in Rust and built on [Smithay](https://github.com/Smithay/smithay).
+Pancake Next is a desktop environment built from Hyprland and a native
+Quickshell interface. The earlier experimental Smithay compositor remains in
+the repository as archived development work while the new desktop is brought
+up in an isolated live image.
 
-Its main visual style is **Aero-COSMIC** — a mix of classic Windows Vista/7 Aero Glass and modern Linux desktop design. The goal is a smooth, glassy, lightweight desktop with frosted blur, soft blue-white tinting, and a clean shell experience.
+Its visual style is **Blossom**: a warm, wallpaper-driven interface combining
+the polish of macOS and GNOME with keyboard-first controls and Dwindle tiling.
 
 > [!WARNING]
-> Pancake is still in early development and does not currently work reliably in my VMs.
-> This will be fixed before the first official Pancake release, **v1**.
+> Pancake Next is still in early development. Its shell is packaged for a
+> disposable Debian VM, but the image has not completed its first boot test.
 >
 > Pancake is also **not part of the Abora OS ecosystem**. It is its own separate project.
 
@@ -28,101 +32,61 @@ Its main visual style is **Aero-COSMIC** — a mix of classic Windows Vista/7 Ae
 
 ## Status
 
-Pancake currently supports:
+The Pancake Next source currently includes:
 
-* XDG-shell application windows
-* Window mapping, raising, maximize, fullscreen, and close
-* Popup tracking
-* Keyboard and pointer input
-* Click-to-focus
-* `Super+Tab` window cycling
-* XWayland support
-* Basic cascading window placement
-* Winit backend for nested testing
-* DRM/KMS backend for real hardware
-* Early Aero blur shader work
+* Smart Dwindle tiling and floating transient windows
+* Workspace Overview with live window previews and searchable commands
+* running-app top bar and pressure-revealed dock
+* customizable Blossom themes with wallpaper-derived dynamic accent palettes
+* Control Center, calendar, weather, and notifications
+* persistent native settings, capture controls, and desktop portals
+* first-run theme, workspace, and shortcut setup
+* a minimal recovery session with diagnostics and settings backup
+* Secret Service credential storage and PolicyKit authentication prompts
+* a Blossom multi-monitor lock screen with PAM authentication
+* packageable Wayland session and Debian live-image staging
 
-The compositor is usable for testing, but not ready as a daily desktop.
-
----
-
-## Building
-
-### Arch Linux
-
-```sh
-sudo pacman -S rust wayland libinput libdrm libgbm libseat libxkbcommon
-```
-
-### Debian / Ubuntu
-
-```sh
-sudo apt install build-essential pkg-config rustup \
-    libwayland-dev libinput-dev libdrm-dev libgbm-dev \
-    libegl-dev libgles-dev libseat-dev libxkbcommon-dev \
-    libudev-dev libpixman-1-dev libsystemd-dev
-```
-
-Build Pancake:
-
-```sh
-make
-```
-
-Debug build:
-
-```sh
-make PROFILE=dev
-```
-
-Check only:
-
-```sh
-make check
-```
+The session is ready for its first VM smoke test, but is not ready as a daily
+desktop.
 
 ---
 
-## Running
+## Safe staging
 
-### Nested
-
-Run Pancake inside your current desktop:
+Pancake Next can be staged into a temporary filesystem without installing it:
 
 ```sh
-make run-winit
+stage=$(mktemp -d)
+DESTDIR="$stage" ./next/package/install.sh
+find "$stage" -type f -print
 ```
 
-Launch an app inside it:
-
-```sh
-WAYLAND_DISPLAY=wayland-pancake foot
-```
-
-### Native
-
-Run Pancake from a TTY:
-
-```sh
-make run
-```
-
-Or:
-
-```sh
-./target/release/pancake
-```
+The session itself must currently be tested in the disposable live image or a
+VM. See [`next/README.md`](next/README.md) for its guarded launch workflow.
 
 ---
 
 ## Keybindings
 
-| Binding        | Action               |
-| -------------- | -------------------- |
-| `Super+T`      | Open terminal        |
-| `Super+Q`      | Close focused window |
-| `Super+Tab`    | Cycle windows        |
-| `Super+Escape` | Quit Pancake         |
+| Binding          | Action                 |
+| ---------------- | ---------------------- |
+| `Super+Space`    | Pancake Commands       |
+| `Super+O`        | Workspace Overview     |
+| `Super+Shift+O`  | Switch overview layout |
+| `Super+Enter`    | Open terminal          |
+| `Super+Q`        | Close focused window   |
+| `Super+F`        | Toggle floating        |
+| `Super+C`        | Control Center         |
+| `Super+W`        | Date and weather       |
+| `Super+N`        | Notification history   |
+| `Super+Escape`   | Session menu           |
+| `Super+L`        | Lock screen            |
+| `Super+,`        | Pancake Settings       |
+| `Super+Shift+S`  | Capture controls       |
+| `Ctrl+Shift+S`   | Region screenshot      |
+| `Print`          | Full screenshot        |
+| `Super+Shift+R`  | Toggle area recording  |
+| `Super+Alt+R`    | Toggle full recording  |
 
 ---
 
@@ -130,10 +94,16 @@ Or:
 
 Pancake ships as its own Debian Live-based Linux distribution.
 
-Build the ISO:
+First validate the live-image wiring without installing or starting anything:
 
 ```sh
-sudo make iso
+make iso-preflight
+```
+
+Then build the ISO with Docker or Podman:
+
+```sh
+make iso
 ```
 
 Output:
@@ -142,10 +112,17 @@ Output:
 iso/out/debian/pancake-debian-latest.iso
 ```
 
-Run in QEMU:
+Run interactively in QEMU:
 
 ```sh
-qemu-system-x86_64 -enable-kvm -m 2G -cdrom iso/out/debian/pancake-debian-latest.iso
+make qemu-debian
+```
+
+Or run the automated first-boot check. It waits for Hyprland and Quickshell,
+records the serial console, and saves a framebuffer screenshot beside the ISO:
+
+```sh
+make qemu-debian-smoke
 ```
 
 Live ISO login:
@@ -155,39 +132,26 @@ user: root
 password: none
 ```
 
-Start Pancake:
-
-```sh
-start-pancake
-```
-
-Or start Pancake with a terminal:
-
-```sh
-start-pancake-terminal
-```
-
-Logs:
-
-```text
-/root/pancake.log
-```
+Pancake starts automatically on TTY1. The live shell opens a terminal with
+`Super+Enter`. Root autologin is temporary for the disposable alpha image and
+will be replaced by the installer/user-creation flow before daily use.
 
 ---
 
 ## Make Targets
 
 ```text
-make              Build release binary
-make check        Type-check only
-make test         Run tests
-make fmt          Format code
-make lint         Run Clippy
-make run-winit    Run nested backend
-make run          Run native backend
-make iso          Build Debian ISO
-make clean        Clean build files
+make iso          Build the Debian Pancake Next ISO in a container
+make iso-debian   Same as `make iso`
+make iso-preflight Validate package and boot wiring without building
+make qemu-debian  Boot the newest Debian ISO in QEMU
+make qemu-debian-smoke  Headless boot, serial log, and framebuffer capture
+make iso-ubuntu   Build the legacy Ubuntu comparison image
+make iso-arch     Build the legacy Arch comparison image
 ```
+
+The Rust/Smithay targets remain available for maintaining the archived
+compositor experiment.
 
 ---
 

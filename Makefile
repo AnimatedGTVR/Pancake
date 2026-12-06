@@ -44,8 +44,8 @@ else
 endif
 
 .PHONY: all build check clean install uninstall run run-winit fmt lint deps \
-        iso iso-ubuntu iso-ubuntu-fast iso-debian iso-arch iso-info iso-clean \
-        qemu-ubuntu qemu-debian cache-proxy help
+        iso iso-ubuntu iso-ubuntu-fast iso-debian iso-arch iso-info iso-clean iso-preflight \
+        qemu-ubuntu qemu-debian qemu-debian-smoke cache-proxy help
 
 ## Default target
 all: build
@@ -111,8 +111,8 @@ clean:
 ##   3. `make iso-ubuntu-fast` skips squashfs compression for faster local tests.
 ##   4. `--apt-recommends false` skips optional dep bloat.
 
-## Primary: Ubuntu 24.04 LTS Live ISO [fastest, recommended]
-iso: iso-ubuntu
+## Primary: Debian Trixie Live ISO with Pancake Next
+iso: iso-debian
 
 PANCAKE_ISO_COMPRESSION ?= gzip
 
@@ -122,34 +122,30 @@ iso-ubuntu:
 	mkdir -p $(UBUNTU_ISO_OUT)
 	"$(CONTAINER_RUNTIME)" run --rm --privileged \
 	  -v "$(CURDIR)":/work \
-	  -v "$(CARGO_REGISTRY)":/root/.cargo/registry \
-	  -v "$(CARGO_GIT)":/root/.cargo/git \
 	  -w /work \
 	  -e ISO_OUT="$(UBUNTU_ISO_OUT)" \
 	  -e CARGO_BUILD_JOBS="$(JOBS)" \
 	  -e PANCAKE_ISO_COMPRESSION="$(PANCAKE_ISO_COMPRESSION)" \
 	  $(APT_PROXY_ENV) \
-	  ubuntu:noble \
+      docker.io/library/ubuntu:noble \
 	  ./scripts/build-ubuntu-iso-container.sh
 
 ## Faster local Ubuntu ISO: larger output, skips squashfs compression
 iso-ubuntu-fast:
 	$(MAKE) iso-ubuntu PANCAKE_ISO_COMPRESSION=none
 
-## Debian Live ISO [legacy]
+## Debian Trixie Live ISO [Pancake Next]
 iso-debian:
 	@test -n "$(CONTAINER_RUNTIME)" || \
 	  { echo "ERROR: no container runtime. Install docker or podman."; exit 1; }
 	mkdir -p $(DEBIAN_ISO_OUT)
 	"$(CONTAINER_RUNTIME)" run --rm --privileged \
 	  -v "$(CURDIR)":/work \
-	  -v "$(CARGO_REGISTRY)":/root/.cargo/registry \
-	  -v "$(CARGO_GIT)":/root/.cargo/git \
 	  -w /work \
 	  -e ISO_OUT="$(DEBIAN_ISO_OUT)" \
 	  -e CARGO_BUILD_JOBS="$(JOBS)" \
 	  $(APT_PROXY_ENV) \
-	  debian:trixie \
+      docker.io/library/debian:trixie \
 	  ./scripts/build-debian-iso-container.sh
 
 ## Arch Linux live ISO [legacy, requires archiso on host]
@@ -191,6 +187,10 @@ qemu-debian:
 	  -display gtk,show-cursor=on \
 	  -no-reboot
 
+## Boot headlessly, wait for the real shell, and save serial logs + a screenshot
+qemu-debian-smoke:
+	@./scripts/run-debian-vm-smoke.sh
+
 ## ── Utility ───────────────────────────────────────────────────────────────────
 
 ## Start apt-cacher-ng (caches apt packages — makes repeated ISO builds MUCH faster)
@@ -203,6 +203,10 @@ cache-proxy:
 
 iso-info:
 	@./scripts/iso-info.sh
+
+## Validate live-image sources without installing or launching anything
+iso-preflight:
+	@./scripts/preflight-debian-live.sh
 
 ## Remove ISO work directories and outputs
 iso-clean:
@@ -219,11 +223,13 @@ help:
 	@echo "  make install       Install to PREFIX (default /usr/local)"
 	@echo "  make clean         Remove build artifacts"
 	@echo ""
-	@echo "  make iso           Build Ubuntu 24.04 Live ISO  [primary]"
-	@echo "  make iso-debian    Build Debian Live ISO        [legacy]"
+	@echo "  make iso           Build Debian Trixie Live ISO [primary]"
+	@echo "  make iso-debian    Build Debian Trixie Live ISO [primary]"
 	@echo "  make iso-arch      Build Arch Linux Live ISO    [legacy]"
 	@echo "  make qemu-ubuntu   Boot the Ubuntu ISO in QEMU (KVM + virtio-vga)"
 	@echo "  make qemu-debian   Boot the Debian ISO in QEMU"
+	@echo "  make qemu-debian-smoke  Headless boot + log + VM screenshot"
+	@echo "  make iso-preflight Validate ISO sources without building/booting"
 	@echo "  make iso-clean     Remove ISO work dirs and output"
 	@echo ""
 	@echo "  make cache-proxy   Install + start apt-cacher-ng (faster repeated builds)"

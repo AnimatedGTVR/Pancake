@@ -1,0 +1,71 @@
+#!/bin/sh
+set -eu
+
+mode=${1:-region}
+
+fail() {
+    notify-send --urgency=normal "Screenshot failed" "$1" 2>/dev/null || true
+    printf 'pancake-screenshot: %s\n' "$1" >&2
+    exit 1
+}
+
+for command_name in grim wl-copy; do
+    command -v "$command_name" >/dev/null 2>&1 || fail "$command_name is not installed"
+done
+
+pictures_dir=""
+if command -v xdg-user-dir >/dev/null 2>&1; then
+    pictures_dir=$(xdg-user-dir PICTURES 2>/dev/null || true)
+fi
+[ -n "$pictures_dir" ] || pictures_dir=${HOME:?}/Pictures
+
+screenshot_dir=$pictures_dir/Screenshots
+mkdir -p "$screenshot_dir"
+
+timestamp=$(date '+%Y-%m-%d_%H-%M-%S')
+output=$screenshot_dir/Pancake-$timestamp.png
+
+select_region() {
+    command -v slurp >/dev/null 2>&1 || fail "slurp is not installed"
+    slurp 2>/dev/null || true
+}
+
+copy_file() {
+    wl-copy --type image/png < "$1" || fail "Could not copy the image"
+}
+
+saved_notice() {
+    notify-send --urgency=low --expire-time=4500 \
+        "Screenshot saved" "$1\nCopied to the clipboard" 2>/dev/null || true
+}
+
+case "$mode" in
+    region)
+        geometry=$(select_region)
+        [ -n "$geometry" ] || exit 0
+        grim -g "$geometry" "$output" || fail "Could not capture the selected area"
+        copy_file "$output"
+        saved_notice "$output"
+        ;;
+    screen)
+        grim "$output" || fail "Could not capture the display"
+        copy_file "$output"
+        saved_notice "$output"
+        ;;
+    copy-region)
+        geometry=$(select_region)
+        [ -n "$geometry" ] || exit 0
+        grim -g "$geometry" - | wl-copy --type image/png \
+            || fail "Could not copy the selected area"
+        notify-send --urgency=low --expire-time=3500 \
+            "Screenshot copied" "The selected area is on the clipboard" 2>/dev/null || true
+        ;;
+    open)
+        command -v xdg-open >/dev/null 2>&1 || fail "xdg-open is not installed"
+        xdg-open "$screenshot_dir" >/dev/null 2>&1 &
+        ;;
+    *)
+        printf 'usage: pancake-screenshot {region|screen|copy-region|open}\n' >&2
+        exit 2
+        ;;
+esac

@@ -2,14 +2,17 @@
 
 Pancake is its own desktop environment and should not be branded or structured as Abora.
 
-The default live ISO base is Debian Live. The legacy Arch Linux archiso profile is still present under `iso/profile` as a fallback while the Debian image is being brought up.
+The default live ISO base is Debian Live. It stages Pancake Next's Hyprland and
+Quickshell session into the image without installing anything on the build host.
+The Ubuntu and Arch profiles remain legacy comparison targets.
 
 ## Default ISO
 
 Build the Debian Live ISO:
 
 ```sh
-sudo make iso
+make iso-preflight
+make iso
 ```
 
 On an Arch/pacman host, install a container runtime first:
@@ -21,7 +24,12 @@ sudo systemctl enable --now docker
 
 The build runs Debian's `live-build` inside a Debian container. Do not install `live-build` on the Arch host.
 
-The container installs a current Rust toolchain with `rustup`, then builds Pancake inside Debian before staging it into the live root at `/usr/local/bin/pancake`. This avoids both Rust version drift from Debian's packaged compiler and glibc/library mismatches from copying an Arch-built binary into a Debian image.
+The container installs Hyprland and Quickshell from Trixie backports, then uses
+`next/package/install.sh` with `DESTDIR` to stage the Pancake shell, compositor
+configuration, wallpapers, PAM-backed lock surface, launcher, and
+display-manager entry into the image.
+The image also includes Pancake's Hyprland/GTK portal routing so sandboxed apps
+can open files and use screen sharing inside the session.
 
 The Debian ISO is written to:
 
@@ -49,22 +57,27 @@ iso/out/arch/
 
 ## Live Session
 
-The Debian image boots to a root shell on TTY1.
+The Debian image temporarily uses root autologin on TTY1 for the disposable
+alpha. Pancake normally starts automatically from that login. This is a bring-up
+shortcut, not the planned installed-system login design.
 
-Use:
+The profile normally starts automatically on TTY1. It can also be started with:
 
 ```sh
 start-pancake
 ```
 
-to launch Pancake without an automatic terminal client.
+The live profile starts Pancake Next directly. Use `Super+Enter` for a terminal.
 
-Use:
+## Automated VM smoke test
+
+After building the ISO, run:
 
 ```sh
-start-pancake-terminal
+make qemu-debian-smoke
 ```
 
-to launch Pancake and request a startup `foot` terminal.
-
-Logs are written to `/root/pancake.log`.
+The QEMU runner boots without touching the active desktop, watches the serial
+console for Hyprland, Quickshell, and the Hyprland IPC socket, then saves a PNG
+of the VM framebuffer under `iso/out/debian/smoke-*/`. A successful process
+check plus a readable screenshot is the first-boot alpha gate.

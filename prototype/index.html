@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pancake Blossom Shell</title>
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body data-theme="day">
+  <main class="desktop" aria-label="Pancake desktop prototype">
+    <header class="topbar glass">
+      <section class="topbar-left" aria-label="Workspaces and running apps">
+        <button class="brand icon-button" id="overviewButton" aria-label="Open workspace overview">
+          <span class="pancake-mark">P</span>
+        </button>
+        <nav class="workspace-switcher" aria-label="Workspaces">
+          <button class="workspace-dot active" data-workspace="0" aria-label="Workspace 1"></button>
+          <button class="workspace-dot" data-workspace="1" aria-label="Workspace 2"></button>
+          <button class="workspace-dot" data-workspace="2" aria-label="Workspace 3"></button>
+          <button class="workspace-dot" data-workspace="3" aria-label="Workspace 4"></button>
+        </nav>
+        <span class="divider"></span>
+        <div class="running-apps" id="runningApps" aria-label="Running applications"></div>
+      </section>
+
+      <button class="clock-cluster" id="calendarButton" aria-label="Open calendar and weather">
+        <strong id="clock">10:42</strong>
+        <span class="weather"><span aria-hidden="true">☀</span> 63°</span>
+      </button>
+
+      <section class="topbar-right" aria-label="System status">
+        <span class="privacy-dot" title="Privacy indicators are clear"></span>
+        <button class="status-button" id="quickSettingsButton" aria-label="Open quick settings">
+          <span>⌁</span><span>◖))</span><span>87%</span>
+        </button>
+      </section>
+    </header>
+
+    <section class="workspace" id="workspace" aria-live="polite">
+      <article class="window focused" data-app="files" tabindex="0">
+        <div class="titlebar">
+          <div class="window-title"><span class="app-glyph files">F</span><span>Files</span></div>
+          <div class="window-actions"><button>—</button><button>□</button><button class="close-window">×</button></div>
+        </div>
+        <div class="file-app">
+          <aside>
+            <strong>Places</strong>
+            <button class="selected">⌂ Home</button><button>▣ Desktop</button><button>⇩ Downloads</button>
+            <strong>Favorites</strong>
+            <button>♡ Projects</button><button>♡ Pictures</button>
+          </aside>
+          <div class="file-content">
+            <div class="app-toolbar"><button>‹</button><button>›</button><span>Home</span><button>⌕</button></div>
+            <div class="file-grid">
+              <div><span>▰</span><label>Documents</label></div><div><span>▰</span><label>Downloads</label></div>
+              <div><span>▰</span><label>Pictures</label></div><div><span>▰</span><label>Projects</label></div>
+              <div><span>▱</span><label>Notes.txt</label></div><div><span>▧</span><label>Blossom.png</label></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="window" data-app="browser" tabindex="0">
+        <div class="titlebar">
+          <div class="window-title"><span class="app-glyph browser">W</span><span>Web</span></div>
+          <div class="window-actions"><button>—</button><button>□</button><button class="close-window">×</button></div>
+        </div>
+        <div class="browser-app">
+          <div class="browser-toolbar"><button>‹</button><button>›</button><div class="address">pancake.local/welcome</div><button>⋮</button></div>
+          <div class="welcome">
+            <span class="eyebrow">PANCAKE BLOSSOM</span>
+            <h1>Your desktop,<br>in its natural rhythm.</h1>
+            <p>Smart Dwindle keeps work organized while temporary windows stay light and focused.</p>
+            <button class="accent-button" id="signInButton">Try a floating sign-in</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="edge-sensor" id="edgeSensor" aria-hidden="true"></section>
+    <button class="command-hint glass" id="commandHint" aria-label="Open Pancake commands">
+      <kbd>Super</kbd><span>+</span><kbd>Space</kbd><span>Commands</span>
+    </button>
+    <nav class="dock glass" id="dock" aria-label="Pinned applications">
+      <button class="dock-app" data-launch="files"><span class="app-glyph files">F</span><label>Files</label></button>
+      <button class="dock-app" data-launch="browser"><span class="app-glyph browser">W</span><label>Web</label></button>
+      <button class="dock-app" data-launch="terminal"><span class="app-glyph terminal">›_</span><label>Terminal</label></button>
+      <button class="dock-app" data-launch="music"><span class="app-glyph music">♫</span><label>Music</label></button>
+      <span class="dock-divider"></span>
+      <button class="dock-app" data-launch="settings"><span class="app-glyph settings">⚙</span><label>Settings</label></button>
+    </nav>
+
+    <section class="overview" id="overview" aria-hidden="true">
+      <div class="overview-header">
+        <div class="search"><span>⌕</span><input id="overviewSearch" placeholder="Search apps, windows, files, and settings"></div>
+        <button class="round-button" id="closeOverview" aria-label="Close overview">×</button>
+      </div>
+      <div class="overview-results" id="overviewResults" aria-live="polite"></div>
+      <div class="workspace-grid">
+        <button class="workspace-preview active" data-workspace="0"><span>1</span><div class="mini-layout"><i></i><i></i></div><label>Current</label></button>
+        <button class="workspace-preview" data-workspace="1"><span>2</span><div class="mini-layout empty"><em>＋</em></div><label>Creative</label></button>
+        <button class="workspace-preview" data-workspace="2"><span>3</span><div class="mini-layout empty"><em>＋</em></div><label>Social</label></button>
+        <button class="workspace-preview" data-workspace="3"><span>4</span><div class="mini-layout empty"><em>＋</em></div><label>Empty</label></button>
+      </div>
+      <div class="overview-launcher" aria-label="Favorite applications">
+        <button data-overview-launch="files"><span class="app-glyph files">F</span><label>Files</label></button>
+        <button data-overview-launch="browser"><span class="app-glyph browser">W</span><label>Web</label></button>
+        <button data-overview-launch="terminal"><span class="app-glyph terminal">›_</span><label>Terminal</label></button>
+        <button data-overview-launch="music"><span class="app-glyph music">♫</span><label>Music</label></button>
+        <button data-overview-launch="settings"><span class="app-glyph settings">⚙</span><label>Settings</label></button>
+      </div>
+      <p class="overview-hint">Workspaces form a grid by default · Switch to a horizontal row in Settings</p>
+    </section>
+
+    <aside class="panel calendar-panel glass" id="calendarPanel" aria-hidden="true">
+      <div class="panel-heading"><div><span>Thursday</span><strong>October 23</strong></div><span class="weather-large">☀ 63°</span></div>
+      <div class="month"><span>20</span><span>21</span><span>22</span><strong>23</strong><span>24</span><span>25</span><span>26</span></div>
+      <div class="forecast"><span>Now <b>63°</b></span><span>4 PM <b>61°</b></span><span>7 PM <b>55°</b></span></div>
+      <h3>Notifications</h3>
+      <div class="notification"><span class="app-glyph music">♫</span><div><strong>Now playing</strong><p>Blossom — Pancake Radio</p></div></div>
+    </aside>
+
+    <aside class="panel quick-panel glass" id="quickPanel" aria-hidden="true">
+      <div class="quick-grid">
+        <button class="quick active"><b>⌁</b><span>Wi-Fi<small>Connected</small></span></button>
+        <button class="quick active"><b>ᛒ</b><span>Bluetooth<small>On</small></span></button>
+        <button class="quick"><b>☾</b><span>Focus<small>Off</small></span></button>
+        <button class="quick"><b>◉</b><span>Night light<small>Sunset</small></span></button>
+      </div>
+      <label class="slider-row">Brightness<input type="range" value="78"></label>
+      <label class="slider-row">Volume<input type="range" value="64"></label>
+      <div class="theme-row"><span>Appearance</span><button id="themeButton">Automatic</button></div>
+    </aside>
+
+    <section class="command-layer" id="commandLayer" aria-hidden="true">
+      <div class="command-palette glass" role="dialog" aria-label="Pancake commands">
+        <div class="command-input-row">
+          <span class="command-chevron">›</span>
+          <input id="commandInput" autocomplete="off" spellcheck="false" placeholder="Type a command or search…">
+          <kbd>esc</kbd>
+        </div>
+        <div class="command-results" id="commandResults"></div>
+        <footer><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Run</span><button id="shortcutsButton">All shortcuts <kbd>Super /</kbd></button></footer>
+      </div>
+    </section>
+
+    <section class="shortcut-layer" id="shortcutLayer" aria-hidden="true">
+      <div class="shortcut-guide glass" role="dialog" aria-label="Pancake keyboard shortcuts">
+        <header><div><span class="eyebrow">PANCAKE COMMANDS</span><h2>Everything is one Super away.</h2></div><button id="closeShortcuts" class="round-button">×</button></header>
+        <div class="shortcut-columns">
+          <section><h3>Navigate</h3><div><span>Overview and search</span><kbd>Super</kbd></div><div><span>Command palette</span><kbd>Super Space</kbd></div><div><span>Next application</span><kbd>Super Tab</kbd></div><div><span>Workspace</span><kbd>Super 1–4</kbd></div></section>
+          <section><h3>Windows</h3><div><span>Close window</span><kbd>Super Q</kbd></div><div><span>Toggle floating</span><kbd>Super F</kbd></div><div><span>Move focus</span><kbd>Super ← →</kbd></div><div><span>Move window</span><kbd>Super Shift ← →</kbd></div></section>
+          <section><h3>Shell</h3><div><span>Terminal</span><kbd>Super Enter</kbd></div><div><span>Reveal dock</span><kbd>Super D</kbd></div><div><span>Notifications</span><kbd>Super N</kbd></div><div><span>Quick settings</span><kbd>Super S</kbd></div></section>
+        </div>
+        <p>These shortcuts will be configurable. Hold Super to rediscover them whenever you need them.</p>
+      </div>
+    </section>
+
+    <section class="dialog-backdrop" id="dialogBackdrop" aria-hidden="true">
+      <article class="floating-dialog glass">
+        <div class="dialog-title"><span>Sign in with Google</span><button id="closeDialog">×</button></div>
+        <div class="google-mark">G</div>
+        <h2>Choose an account</h2>
+        <p>This temporary window floats above Web without changing the Dwindle layout.</p>
+        <button class="account"><span>A</span><div><strong>Animated</strong><small>animated@example.com</small></div></button>
+        <button class="secondary-button">Use another account</button>
+      </article>
+    </section>
+  </main>
+  <script src="shell.js"></script>
+</body>
+</html>

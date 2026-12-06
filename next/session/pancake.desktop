@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Pancake
+Comment=The Pancake Blossom desktop
+Exec=/usr/bin/pancake-session
+Type=Application
+DesktopNames=Pancake;Hyprland

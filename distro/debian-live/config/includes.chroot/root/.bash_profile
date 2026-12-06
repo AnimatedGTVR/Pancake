@@ -1,7 +1,7 @@
 export RUST_LOG="${RUST_LOG:-pancake=warn,smithay=warn}"
 export RUST_BACKTRACE="${RUST_BACKTRACE:-1}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/0}"
-export LIBSEAT_BACKEND="${LIBSEAT_BACKEND:-seatd}"
+export LIBSEAT_BACKEND=builtin
 
 printf '\n'
 printf '  =================================\n'

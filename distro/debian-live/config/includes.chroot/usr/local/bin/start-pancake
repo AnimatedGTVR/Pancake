@@ -1,64 +1,58 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/0}"
-export LIBSEAT_BACKEND="${LIBSEAT_BACKEND:-seatd}"
-
-# Theming
-export GTK_THEME=Breeze-Dark
-export XCURSOR_THEME=Breeze_Snow
-export XCURSOR_SIZE=24
-export QT_QPA_PLATFORMTHEME=gtk3
-export QT_AUTO_SCREEN_SCALE_FACTOR=1
+# This disposable alpha session autologs in as root on a VT.  Aquamarine
+# cannot acquire the virtual DRM device through the external seatd daemon in
+# that arrangement, while libseat's built-in backend owns the active VT and
+# releases it correctly. Installed, unprivileged sessions do not use this
+# live-only launcher.
+export LIBSEAT_BACKEND=builtin
+export GTK_THEME="${GTK_THEME:-Breeze-Dark}"
+export XCURSOR_THEME="${XCURSOR_THEME:-Breeze_Snow}"
+export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
 
 mkdir -p "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
 
-# ── Deploy default configs on first boot ─────────────────────────────────────
-HYPR_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
-mkdir -p "$HYPR_CFG_DIR"
+printf 'Starting Pancake Next...\n'
+session_log=/tmp/pancake.log
+: > "$session_log"
 
-# Pancake's Hyprland config
-if [ ! -f "$HYPR_CFG_DIR/hyprland.conf" ] && [ -f /etc/hypr/hyprland.conf ]; then
-    cp /etc/hypr/hyprland.conf "$HYPR_CFG_DIR/hyprland.conf"
+# Mirror graphical-session output to the serial console used by the VM smoke
+# test. The same log remains available from a recovery TTY.
+tail_pid=''
+if [ -w /dev/ttyS0 ]; then
+    tail -n 0 -F "$session_log" > /dev/ttyS0 2>/dev/null &
+    tail_pid=$!
 fi
 
-# Waybar config (copy to user config only if not already customised)
-WAYBAR_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
-if [ ! -d "$WAYBAR_CFG_DIR" ]; then
-    mkdir -p "$WAYBAR_CFG_DIR"
-    [ -f /etc/xdg/waybar/config ]    && cp /etc/xdg/waybar/config    "$WAYBAR_CFG_DIR/config"
-    [ -f /etc/xdg/waybar/style.css ] && cp /etc/xdg/waybar/style.css "$WAYBAR_CFG_DIR/style.css"
+/usr/local/bin/pancake-live-health &
+health_pid=$!
+
+set +e
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    dbus-run-session -- /usr/bin/pancake-session >> "$session_log" 2>&1
+else
+    /usr/bin/pancake-session >> "$session_log" 2>&1
+fi
+status=$?
+set -e
+
+kill "$health_pid" 2>/dev/null || true
+wait "$health_pid" 2>/dev/null || true
+if [ -n "$tail_pid" ]; then
+    sleep 1
+    kill "$tail_pid" 2>/dev/null || true
+    wait "$tail_pid" 2>/dev/null || true
 fi
 
-# Wofi config
-WOFI_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/wofi"
-if [ ! -d "$WOFI_CFG_DIR" ]; then
-    mkdir -p "$WOFI_CFG_DIR"
-    [ -f /etc/xdg/wofi/config ]     && cp /etc/xdg/wofi/config     "$WOFI_CFG_DIR/config"
-    [ -f /etc/xdg/wofi/style.css ]  && cp /etc/xdg/wofi/style.css  "$WOFI_CFG_DIR/style.css"
+message="PANCAKE_VM_SESSION_EXIT status=$status log=$session_log"
+printf '%s\n' "$message" >&2
+if [ -w /dev/ttyS0 ]; then
+    printf '%s\n' "$message" > /dev/ttyS0
 fi
 
-# Foot terminal config
-FOOT_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/foot"
-if [ ! -f "$FOOT_CFG_DIR/foot.ini" ]; then
-    mkdir -p "$FOOT_CFG_DIR"
-    [ -f /etc/xdg/foot/foot.ini ] && cp /etc/xdg/foot/foot.ini "$FOOT_CFG_DIR/foot.ini"
-fi
-
-# XDG user directories
-xdg-user-dirs-update 2>/dev/null || true
-
-# ── Start seat daemon ─────────────────────────────────────────────────────────
-if command -v systemctl >/dev/null 2>&1; then
-    systemctl is-active --quiet seatd.service 2>/dev/null \
-        || systemctl start seatd.service 2>/dev/null \
-        || true
-fi
-
-# ── Launch Hyprland ────────────────────────────────────────────────────────────
-# Hyprland's own exec-once directives (in hyprland.conf) now own launching
-# swaybg/dunst/waybar/nm-applet/pipewire — there is no socket-poll or manual
-# component sequencing here anymore, unlike the old compositor's launcher.
-printf 'Starting Pancake (Hyprland)...\n'
-exec Hyprland
+# Avoid a rapid TTY autologin restart loop while preserving the original exit.
+sleep 3
+exit "$status"

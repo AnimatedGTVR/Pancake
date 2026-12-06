@@ -1,0 +1,20 @@
+#!/bin/sh
+set -u
+
+lock_path=${PANCAKE_LOCK_PATH:-/usr/share/pancake/lock}
+asset_dir=${PANCAKE_ASSET_DIR:-/usr/share/pancake/shell/assets}
+
+# Run the lock as a separate Quickshell instance. If Quickshell or the lock
+# bundle cannot start, retain swaylock as the recovery implementation.
+if command -v qs >/dev/null 2>&1 && [ -s "$lock_path/shell.qml" ]; then
+    if PANCAKE_ASSET_DIR="$asset_dir" qs --no-duplicate -p "$lock_path"; then
+        exit 0
+    fi
+fi
+
+if command -v swaylock >/dev/null 2>&1; then
+    exec swaylock -f -c 20191b
+fi
+
+printf '%s\n' 'pancake-lock: neither the Pancake lock surface nor swaylock could start' >&2
+exit 1

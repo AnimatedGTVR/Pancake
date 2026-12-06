@@ -20,13 +20,27 @@ rm -rf "$DEBIAN_WORK"
 mkdir -p "$DEBIAN_WORK" "$ISO_OUT"
 cp -a "$DEBIAN_PROFILE/." "$DEBIAN_WORK/"
 
+# Stage Pancake Next exactly as a distro package would. DESTDIR keeps the
+# source tree and build host untouched while populating the live filesystem.
+DESTDIR="$DEBIAN_WORK/config/includes.chroot" \
+    PREFIX=/usr \
+    ./next/package/install.sh
+
+test -x "$DEBIAN_WORK/config/includes.chroot/usr/bin/pancake-session"
+test -x "$DEBIAN_WORK/config/includes.chroot/usr/bin/pancake-lock"
+test -x "$DEBIAN_WORK/config/includes.chroot/usr/local/bin/pancake-live-health"
+test -f "$DEBIAN_WORK/config/includes.chroot/usr/share/pancake/shell/shell.qml"
+test -f "$DEBIAN_WORK/config/includes.chroot/usr/share/pancake/lock/shell.qml"
+test -f "$DEBIAN_WORK/config/includes.chroot/etc/pancake/hyprland.conf"
+test -f "$DEBIAN_WORK/config/includes.chroot/etc/pam.d/pancake"
+
 # ── Build ─────────────────────────────────────────────────────────────────────
 echo "==> Running lb build..."
 cd "$DEBIAN_WORK"
 lb build
 
 cd /work
-iso_name="pancake-debian-$(date +%Y.%m.%d)-amd64.iso"
+iso_name="pancake-debian-$(date +%Y.%m.%d-%H%M)-amd64.iso"
 for candidate in \
     "$DEBIAN_WORK/live-image-amd64.hybrid.iso" \
     "$DEBIAN_WORK/binary.hybrid.iso"

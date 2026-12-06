@@ -1,0 +1,78 @@
+#!/bin/sh
+set -u
+
+shell_path=${PANCAKE_SHELL_PATH:-/usr/share/pancake/shell}
+state_home=${XDG_STATE_HOME:-${HOME:?}/.local/state}
+config_home=${XDG_CONFIG_HOME:-$HOME/.config}
+log_dir=$state_home/pancake
+shell_log=$log_dir/recovery-shell.log
+settings_file=$config_home/pancake/settings.json
+
+mkdir -p "$log_dir"
+
+start_shell() {
+    qs --no-duplicate -p "$shell_path" >> "$shell_log" 2>&1 &
+    printf '\nShell start requested. Log: %s\n' "$shell_log"
+}
+
+restart_shell() {
+    qs -p "$shell_path" kill >/dev/null 2>&1 || true
+    start_shell
+}
+
+reset_settings() {
+    if [ ! -f "$settings_file" ]; then
+        printf '\nNo Pancake settings file exists.\n'
+        return
+    fi
+
+    printf '\nType RESET to back up the current settings and restore defaults: '
+    IFS= read -r confirmation || return
+    if [ "$confirmation" != "RESET" ]; then
+        printf 'Settings were left unchanged.\n'
+        return
+    fi
+
+    backup=$settings_file.backup-$(date '+%Y-%m-%d_%H-%M-%S')
+    mv "$settings_file" "$backup"
+    printf '\nSettings moved to %s\n' "$backup"
+    printf 'Restart the shell to create clean defaults.\n'
+}
+
+show_log() {
+    if [ -s "$shell_log" ]; then
+        printf '\nLast 80 shell log lines:\n\n'
+        tail -n 80 "$shell_log"
+    else
+        printf '\nNo recovery shell log exists yet.\n'
+    fi
+}
+
+while true; do
+    printf '\n'
+    printf 'Pancake Recovery\n'
+    printf '================\n'
+    printf '1. Run Pancake Doctor\n'
+    printf '2. Start Pancake shell\n'
+    printf '3. Restart Pancake shell\n'
+    printf '4. View shell log\n'
+    printf '5. Back up and reset settings\n'
+    printf '6. Open a command shell\n'
+    printf '7. Leave recovery session\n'
+    printf '\nChoose an action: '
+
+    if ! IFS= read -r choice; then
+        exit 0
+    fi
+
+    case "$choice" in
+        1) pancake-doctor || true ;;
+        2) start_shell ;;
+        3) restart_shell ;;
+        4) show_log ;;
+        5) reset_settings ;;
+        6) exec "${SHELL:-/bin/sh}" ;;
+        7) hyprctl dispatch exit; exit 0 ;;
+        *) printf '\nEnter a number from 1 to 7.\n' ;;
+    esac
+done

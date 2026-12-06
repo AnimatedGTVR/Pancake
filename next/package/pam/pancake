@@ -1,0 +1,3 @@
+#%PAM-1.0
+# Pancake's lock surface only performs authentication.
+auth include common-auth

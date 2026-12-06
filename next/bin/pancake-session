@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+
+PANCAKE_SHELL_PATH="${PANCAKE_SHELL_PATH:-/usr/share/pancake/shell}"
+PANCAKE_HYPRLAND_CONFIG="${PANCAKE_HYPRLAND_CONFIG:-/etc/pancake/hyprland.conf}"
+
+fail() {
+    printf 'pancake-session: %s\n' "$*" >&2
+    exit 1
+}
+
+command -v Hyprland >/dev/null 2>&1 || fail "Hyprland is not installed"
+command -v qs >/dev/null 2>&1 || fail "Quickshell is not installed"
+[ -f "$PANCAKE_HYPRLAND_CONFIG" ] || fail "missing config: $PANCAKE_HYPRLAND_CONFIG"
+[ -f "$PANCAKE_SHELL_PATH/shell.qml" ] || fail "missing shell: $PANCAKE_SHELL_PATH/shell.qml"
+
+XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/pancake-runtime-$(id -u)}"
+PANCAKE_RUNTIME_DIR="$XDG_RUNTIME_DIR/pancake"
+mkdir -p "$PANCAKE_RUNTIME_DIR"
+chmod 700 "$PANCAKE_RUNTIME_DIR"
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/pancake"
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/pancake"
+
+escaped_shell_path=$(printf '%s' "$PANCAKE_SHELL_PATH" | sed 's/[&|\\]/\\&/g')
+runtime_config="$PANCAKE_RUNTIME_DIR/hyprland.conf"
+sed "s|@PANCAKE_SHELL_PATH@|$escaped_shell_path|g" \
+    "$PANCAKE_HYPRLAND_CONFIG" > "$runtime_config"
+
+export PANCAKE_SHELL_PATH
+export XDG_RUNTIME_DIR
+export XDG_CURRENT_DESKTOP=Pancake:Hyprland
+export XDG_SESSION_DESKTOP=pancake
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+
+if [ "$(id -u)" -eq 0 ]; then
+    # The disposable live alpha currently autologs in as root. Hyprland makes
+    # that exceptional test mode explicit; installed user sessions never take
+    # this branch.
+    exec Hyprland --i-am-really-stupid --config "$runtime_config"
+fi
+
+exec Hyprland --config "$runtime_config"

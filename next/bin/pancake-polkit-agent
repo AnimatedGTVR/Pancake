@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+if [ -n "${PANCAKE_POLKIT_AGENT:-}" ]; then
+    if [ "$#" -gt 0 ] && [ "$1" = "--check" ]; then
+        [ -x "$PANCAKE_POLKIT_AGENT" ] || exit 1
+        printf '%s\n' "$PANCAKE_POLKIT_AGENT"
+        exit 0
+    fi
+    [ -x "$PANCAKE_POLKIT_AGENT" ] || {
+        printf 'pancake-polkit-agent: configured agent is not executable: %s\n' "$PANCAKE_POLKIT_AGENT" >&2
+        exit 1
+    }
+    exec "$PANCAKE_POLKIT_AGENT"
+fi
+
+for candidate in \
+    /usr/lib/polkit-kde-authentication-agent-1 \
+    /usr/libexec/polkit-kde-authentication-agent-1 \
+    /usr/lib/*/libexec/polkit-kde-authentication-agent-1
+do
+    if [ -x "$candidate" ]; then
+        if [ "$#" -gt 0 ] && [ "$1" = "--check" ]; then
+            printf '%s\n' "$candidate"
+            exit 0
+        fi
+        exec "$candidate"
+    fi
+done
+
+printf '%s\n' 'pancake-polkit-agent: PolicyKit authentication agent was not found' >&2
+exit 1

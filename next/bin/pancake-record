@@ -1,0 +1,133 @@
+#!/bin/sh
+set -eu
+
+mode=${1:-status}
+runtime_root=${XDG_RUNTIME_DIR:-/tmp/pancake-runtime-$(id -u)}/pancake
+pid_file=$runtime_root/recorder.pid
+output_file=$runtime_root/recorder.output
+
+notify() {
+    notify-send --urgency=low --expire-time=4500 "$1" "$2" 2>/dev/null || true
+}
+
+fail() {
+    notify "Recording failed" "$1"
+    printf 'pancake-record: %s\n' "$1" >&2
+    exit 1
+}
+
+require_command() {
+    command -v "$1" >/dev/null 2>&1 || fail "$1 is not installed"
+}
+
+recording_pid() {
+    [ -r "$pid_file" ] || return 1
+    pid=$(cat "$pid_file")
+    case "$pid" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    kill -0 "$pid" 2>/dev/null || return 1
+    [ "$(ps -p "$pid" -o comm= 2>/dev/null | tr -d ' ')" = "wf-recorder" ] || return 1
+    printf '%s\n' "$pid"
+}
+
+recording_output() {
+    [ -r "$output_file" ] && cat "$output_file"
+}
+
+recordings_dir() {
+    videos_dir=""
+    if command -v xdg-user-dir >/dev/null 2>&1; then
+        videos_dir=$(xdg-user-dir VIDEOS 2>/dev/null || true)
+    fi
+    [ -n "$videos_dir" ] || videos_dir=${HOME:?}/Videos
+    printf '%s/Screen Recordings\n' "$videos_dir"
+}
+
+start_recording() {
+    capture_mode=$1
+    if recording_pid >/dev/null 2>&1; then
+        fail "A screen recording is already active"
+    fi
+
+    require_command wf-recorder
+    mkdir -p "$runtime_root"
+    chmod 700 "$runtime_root"
+    destination=$(recordings_dir)
+    mkdir -p "$destination"
+    output=$destination/Pancake-$(date '+%Y-%m-%d_%H-%M-%S').mp4
+
+    if [ "$capture_mode" = "region" ]; then
+        require_command slurp
+        geometry=$(slurp 2>/dev/null || true)
+        [ -n "$geometry" ] || exit 0
+        setsid wf-recorder -g "$geometry" -f "$output" >/dev/null 2>&1 &
+    else
+        setsid wf-recorder -f "$output" >/dev/null 2>&1 &
+    fi
+
+    recorder_pid=$!
+    printf '%s\n' "$recorder_pid" > "$pid_file"
+    printf '%s\n' "$output" > "$output_file"
+    notify "Recording started" "Use Super+Shift+R to stop"
+}
+
+stop_recording() {
+    pid=$(recording_pid 2>/dev/null || true)
+    if [ -z "$pid" ]; then
+        printf 'No screen recording is active.\n' >&2
+        exit 0
+    fi
+
+    output=$(recording_output)
+    kill -INT "$pid" 2>/dev/null || true
+
+    attempts=0
+    while kill -0 "$pid" 2>/dev/null && [ "$attempts" -lt 30 ]; do
+        sleep 0.1
+        attempts=$((attempts + 1))
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null || true
+    fi
+
+    : > "$pid_file"
+    : > "$output_file"
+    notify "Recording saved" "$output"
+}
+
+case "$mode" in
+    start-region)
+        start_recording region
+        ;;
+    start-screen)
+        start_recording screen
+        ;;
+    stop)
+        stop_recording
+        ;;
+    toggle-region)
+        if recording_pid >/dev/null 2>&1; then stop_recording; else start_recording region; fi
+        ;;
+    toggle-screen)
+        if recording_pid >/dev/null 2>&1; then stop_recording; else start_recording screen; fi
+        ;;
+    status)
+        pid=$(recording_pid 2>/dev/null || true)
+        if [ -n "$pid" ]; then
+            printf 'recording\t%s\n' "$(recording_output)"
+        else
+            printf 'idle\n'
+        fi
+        ;;
+    open)
+        require_command xdg-open
+        destination=$(recordings_dir)
+        mkdir -p "$destination"
+        xdg-open "$destination" >/dev/null 2>&1 &
+        ;;
+    *)
+        printf 'usage: pancake-record {start-region|start-screen|stop|toggle-region|toggle-screen|status|open}\n' >&2
+        exit 2
+        ;;
+esac
